@@ -64,20 +64,6 @@ export default function OnboardingPage() {
 
   return (
     <div className="min-h-screen bg-white">
-      {/* Clean Header */}
-      <div className="border-b border-gray-100">
-        <div className="max-w-4xl mx-auto px-8 py-12">
-          <div className="text-center space-y-4">
-            <h1 className="text-4xl font-light text-gray-900">
-              Investment Profile Setup
-            </h1>
-            <p className="text-gray-600 text-xl max-w-2xl mx-auto">
-              Let&rsquo;s personalize your domain investment experience.
-            </p>
-          </div>
-        </div>
-      </div>
-
       {/* Main Content */}
       <div className="max-w-4xl mx-auto px-8 py-12">
         <OnboardingForm />
