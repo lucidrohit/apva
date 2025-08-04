@@ -5,7 +5,7 @@ import { onboardingSchema } from "@/lib/validations/onboarding";
 import { ZodError } from "zod";
 
 // GET /api/onboarding - Check if user has completed onboarding
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
   try {
     const { userId } = await auth();
 

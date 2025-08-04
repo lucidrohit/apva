@@ -1,6 +1,12 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+} from "react";
 import { useUser } from "@clerk/nextjs";
 import { useRouter, usePathname } from "next/navigation";
 
@@ -44,7 +50,7 @@ export function UserStateProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
 
-  const checkUserState = async () => {
+  const checkUserState = useCallback(async () => {
     setState((prev) => ({ ...prev, isLoading: true, error: null }));
 
     try {
@@ -126,7 +132,7 @@ export function UserStateProvider({ children }: { children: React.ReactNode }) {
         needsOnboarding: false,
       });
     }
-  };
+  }, [router, pathname]);
 
   const refreshProfile = async () => {
     await checkUserState();
@@ -150,7 +156,7 @@ export function UserStateProvider({ children }: { children: React.ReactNode }) {
     if (user) {
       checkUserState();
     }
-  }, [isLoaded, isSignedIn, user, pathname]);
+  }, [isLoaded, isSignedIn, user, pathname, checkUserState]);
 
   const contextValue: UserStateContextType = {
     ...state,

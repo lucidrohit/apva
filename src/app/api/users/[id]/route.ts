@@ -4,15 +4,16 @@ import { updateUserSchema } from "@/lib/validations/user";
 import { ZodError } from "zod";
 
 interface RouteParams {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 }
 
 // GET /api/users/[id] - Get user by ID
 export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
-    const user = await UserService.getUserById(params.id);
+    const { id } = await params;
+    const user = await UserService.getUserById(id);
 
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
@@ -31,12 +32,13 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 // PUT /api/users/[id] - Update user
 export async function PUT(request: NextRequest, { params }: RouteParams) {
   try {
+    const { id } = await params;
     const body = await request.json();
 
     // Validate request body with Zod
     const updateData = updateUserSchema.parse(body);
 
-    const user = await UserService.updateUser(params.id, updateData);
+    const user = await UserService.updateUser(id, updateData);
 
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
@@ -65,7 +67,8 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 // DELETE /api/users/[id] - Delete user
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
   try {
-    const success = await UserService.deleteUser(params.id);
+    const { id } = await params;
+    const success = await UserService.deleteUser(id);
 
     if (!success) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });

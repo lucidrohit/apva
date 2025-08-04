@@ -8,16 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
-import {
-  BarChart3,
-  Target,
-  TrendingUp,
-  Search,
-  PieChart,
-  Lightbulb,
-} from "lucide-react";
+import { Target, TrendingUp, Search, PieChart, Lightbulb } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 interface DomainRecommendation {
@@ -26,23 +18,16 @@ interface DomainRecommendation {
 }
 
 export default function DashboardPage() {
-  const {
-    isLoading,
-    hasProfile,
-    profile,
-    error,
-    needsOnboarding,
-    refreshProfile,
-  } = useUserState();
+  const { isLoading, hasProfile, profile, error, refreshProfile } =
+    useUserState();
   const [domains, setDomains] = useState<string[]>([]);
   const [domainInput, setDomainInput] = useState("");
-  const [csvFile, setCsvFile] = useState<File | null>(null);
   const [recommendations, setRecommendations] = useState<
     DomainRecommendation[]
   >([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const router = useRouter();
-  const { user, isSignedIn } = useUser();
+  const { isSignedIn } = useUser();
 
   // Redirect non-authenticated users
   useEffect(() => {
@@ -61,7 +46,6 @@ export default function DashboardPage() {
   const handleCsvUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      setCsvFile(file);
       const reader = new FileReader();
       reader.onload = (e) => {
         const text = e.target?.result as string;
@@ -118,7 +102,8 @@ export default function DashboardPage() {
               Loading Your Dashboard
             </h2>
             <p className="text-gray-600 leading-relaxed">
-              We're preparing your personalized domain investment experience...
+              We&rsquo;re preparing your personalized domain investment
+              experience...
             </p>
           </div>
           <div className="flex justify-center space-x-1">
@@ -211,8 +196,8 @@ export default function DashboardPage() {
             Domain Investment Dashboard
           </h1>
           <p className="text-gray-600 text-lg max-w-2xl mx-auto">
-            Your personalized domain investment dashboard is ready. Here's your
-            profile overview and recommendations.
+            Your personalized domain investment dashboard is ready. Here&rsquo;s
+            your profile overview and recommendations.
           </p>
         </div>
 

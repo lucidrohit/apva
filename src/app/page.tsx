@@ -2,7 +2,6 @@ import { auth } from "@clerk/nextjs/server";
 import { ArrowRight, BarChart3, Target, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { redirect } from "next/navigation";
 
 export default async function Home() {
@@ -29,12 +28,13 @@ export default async function Home() {
               Domain Portfolio & Valuation Analytics
             </h2>
           </div>
-          
+
           <p className="text-xl text-gray-600 mb-10 max-w-3xl mx-auto leading-relaxed">
-            Professional domain portfolio management and valuation analytics platform. 
-            Get personalized insights, recommendations, and analytics based on your unique investment strategy and risk profile.
+            Professional domain portfolio management and valuation analytics
+            platform. Get personalized insights, recommendations, and analytics
+            based on your unique investment strategy and risk profile.
           </p>
- 
+
           <div className="flex flex-col sm:flex-row gap-4 justify-center mb-8">
             <Button
               size="lg"
@@ -66,7 +66,7 @@ export default async function Home() {
         </div>
       </section>
 
-            {/* Features Section */}
+      {/* Features Section */}
       <section className="container mx-auto px-4 py-20 bg-white">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-16">
@@ -74,10 +74,11 @@ export default async function Home() {
               Personalized for Your Investment Style
             </h3>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Every investor is unique. Our platform adapts to your specific goals, risk tolerance, and investment preferences.
+              Every investor is unique. Our platform adapts to your specific
+              goals, risk tolerance, and investment preferences.
             </p>
           </div>
- 
+
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             <Card className="text-center hover:shadow-xl transition-all duration-300 border-0 shadow-md group">
               <CardHeader>
@@ -88,7 +89,8 @@ export default async function Home() {
               </CardHeader>
               <CardContent>
                 <p className="text-gray-600 leading-relaxed">
-                  Complete our intelligent onboarding to get recommendations tailored to your risk appetite, budget, and investment goals.
+                  Complete our intelligent onboarding to get recommendations
+                  tailored to your risk appetite, budget, and investment goals.
                 </p>
               </CardContent>
             </Card>
@@ -102,7 +104,8 @@ export default async function Home() {
               </CardHeader>
               <CardContent>
                 <p className="text-gray-600 leading-relaxed">
-                  Get detailed insights into domain valuations, market trends, and portfolio performance based on your preferences.
+                  Get detailed insights into domain valuations, market trends,
+                  and portfolio performance based on your preferences.
                 </p>
               </CardContent>
             </Card>
@@ -116,7 +119,8 @@ export default async function Home() {
               </CardHeader>
               <CardContent>
                 <p className="text-gray-600 leading-relaxed">
-                  Discover domains that match your acquisition mode and TLD preferences while avoiding categories you want to skip.
+                  Discover domains that match your acquisition mode and TLD
+                  preferences while avoiding categories you want to skip.
                 </p>
               </CardContent>
             </Card>
@@ -124,41 +128,43 @@ export default async function Home() {
         </div>
       </section>
 
-            {/* Onboarding Preview */}
+      {/* Onboarding Preview */}
       <section className="container mx-auto px-4 py-20 bg-gradient-to-r from-blue-50 to-indigo-50">
         <div className="max-w-5xl mx-auto text-center">
           <h3 className="text-4xl font-bold text-gray-800 mb-6">
             Quick Setup, Powerful Results
           </h3>
           <p className="text-xl text-gray-600 mb-12 max-w-3xl mx-auto">
-            Our intelligent 4-step onboarding process learns about your domain investment preferences to provide personalized recommendations and analytics.
+            Our intelligent 4-step onboarding process learns about your domain
+            investment preferences to provide personalized recommendations and
+            analytics.
           </p>
- 
+
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
             {[
               {
                 step: 1,
                 title: "Acquisition Mode",
                 desc: "How you prefer to buy domains",
-                icon: "🎯"
+                icon: "🎯",
               },
               {
                 step: 2,
                 title: "Risk & Strategy",
                 desc: "Your investment approach & risk tolerance",
-                icon: "📈"
+                icon: "📈",
               },
               {
                 step: 3,
                 title: "Budget & Targets",
                 desc: "Financial parameters & profit goals",
-                icon: "💰"
+                icon: "💰",
               },
-              { 
-                step: 4, 
-                title: "Preferences", 
+              {
+                step: 4,
+                title: "Preferences",
                 desc: "TLDs you prefer & categories to avoid",
-                icon: "🌐"
+                icon: "🌐",
               },
             ].map((item) => (
               <div key={item.step} className="text-center group">
@@ -171,13 +177,17 @@ export default async function Home() {
                 <h4 className="font-bold text-gray-800 mb-2 text-lg">
                   {item.title}
                 </h4>
-                <p className="text-sm text-gray-600 leading-relaxed">{item.desc}</p>
+                <p className="text-sm text-gray-600 leading-relaxed">
+                  {item.desc}
+                </p>
               </div>
             ))}
           </div>
- 
+
           <div className="bg-white rounded-2xl p-8 shadow-xl inline-block">
-            <p className="text-gray-600 mb-6">Ready to get personalized recommendations?</p>
+            <p className="text-gray-600 mb-6">
+              Ready to get personalized recommendations?
+            </p>
             <Button
               size="lg"
               className="bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-lg px-10 py-4 shadow-lg hover:shadow-xl transition-all duration-200"

@@ -14,7 +14,7 @@ export const onboardingSchema = z.object({
     .min(1, "Please select at least one acquisition mode"),
 
   riskAppetite: z.enum(["Conservative", "Moderate", "Aggressive"], {
-    required_error: "Please select your risk appetite",
+    errorMap: () => ({ message: "Please select your risk appetite" }),
   }),
 
   investmentStrategy: z
@@ -41,7 +41,7 @@ export const onboardingSchema = z.object({
   annualRevenueTarget: z.enum(
     ["Under $10K", "$10K to $100K", "$100K to $1 Million", "Over $1 Million"],
     {
-      required_error: "Please select your annual revenue target",
+      errorMap: () => ({ message: "Please select your annual revenue target" }),
     }
   ),
 

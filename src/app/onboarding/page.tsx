@@ -8,7 +8,7 @@ import OnboardingForm from "@/components/onboarding/OnboardingForm";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 export default function OnboardingPage() {
-  const { user, isLoaded, isSignedIn } = useUser();
+  const { isLoaded, isSignedIn } = useUser();
   const { isLoading, hasProfile, needsOnboarding } = useUserState();
   const router = useRouter();
 

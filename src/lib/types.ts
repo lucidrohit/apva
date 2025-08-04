@@ -1,6 +1,17 @@
-declare global {
-  var mongoose: {
-    conn: typeof import("mongoose") | null;
-    promise: Promise<typeof import("mongoose")> | null;
-  };
+// Types for the application
+
+export interface UserProfile {
+  domainAcquisitionMode: string[];
+  riskAppetite: string;
+  investmentStrategy: string[];
+  monthlyBudget: string;
+  profitTargetPercentage: number;
+  annualRevenueTarget: string;
+  preferredTLDs: string[];
+  avoidCategories: string[];
+}
+
+export interface DomainRecommendation {
+  domain: string;
+  recommendations: string[];
 }

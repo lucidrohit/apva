@@ -224,31 +224,35 @@ export default function OnboardingForm() {
       const newValues = currentValues.includes(value)
         ? currentValues.filter((item) => item !== value)
         : [...currentValues, value];
-      setValue(field as any, newValues);
+      // @ts-expect-error - setValue with dynamic field names
+      setValue(field, newValues);
     },
     [watchedValues, setValue]
   );
 
-  const validateStep = async (step: number): Promise<boolean> => {
-    switch (step) {
-      case 1:
-        return await trigger("domainAcquisitionMode");
-      case 2:
-        return (
-          (await trigger("riskAppetite")) &&
-          (await trigger("investmentStrategy"))
-        );
-      case 3:
-        return (
-          (await trigger("monthlyBudget")) &&
-          (await trigger("annualRevenueTarget"))
-        );
-      case 4:
-        return await trigger("preferredTLDs");
-      default:
-        return true;
-    }
-  };
+  const validateStep = useCallback(
+    async (step: number): Promise<boolean> => {
+      switch (step) {
+        case 1:
+          return await trigger("domainAcquisitionMode");
+        case 2:
+          return (
+            (await trigger("riskAppetite")) &&
+            (await trigger("investmentStrategy"))
+          );
+        case 3:
+          return (
+            (await trigger("monthlyBudget")) &&
+            (await trigger("annualRevenueTarget"))
+          );
+        case 4:
+          return await trigger("preferredTLDs");
+        default:
+          return true;
+      }
+    },
+    [trigger]
+  );
 
   const nextStep = useCallback(async () => {
     if (currentStep < STEPS.length) {
@@ -257,7 +261,7 @@ export default function OnboardingForm() {
         setCurrentStep((prev) => prev + 1);
       }
     }
-  }, [currentStep]);
+  }, [currentStep, validateStep]);
 
   const prevStep = useCallback(() => {
     if (currentStep > 1) {
@@ -325,7 +329,7 @@ export default function OnboardingForm() {
                 Welcome to APVA
               </h1>
               <p className="text-gray-600 text-lg">
-                Let's personalize your domain investment journey
+                Let&rsquo;s personalize your domain investment journey
               </p>
             </motion.div>
 
@@ -434,7 +438,7 @@ export default function OnboardingForm() {
                         <div className="space-y-6">
                           <div className="text-center">
                             <h3 className="text-lg font-medium text-gray-900 mb-2">
-                              What's your risk appetite?
+                              What&rsquo;s your risk appetite?
                             </h3>
                           </div>
 

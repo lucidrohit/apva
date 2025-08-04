@@ -3,7 +3,7 @@ import { auth } from "@clerk/nextjs/server";
 import { UserProfileService } from "@/lib/db-utils";
 
 // GET /api/profile - Get user profile
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
   try {
     const { userId } = await auth();
 
