@@ -9,8 +9,27 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
-import { Target, TrendingUp, Search, PieChart, Lightbulb } from "lucide-react";
+import {
+  Target,
+  TrendingUp,
+  Search,
+  PieChart,
+  Lightbulb,
+  Edit,
+  User,
+  Settings,
+  Upload,
+  FileText,
+  CheckCircle,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import EditProfileModal from "@/components/EditProfileModal";
 
 interface DomainRecommendation {
   domain: string;
@@ -18,14 +37,14 @@ interface DomainRecommendation {
 }
 
 export default function DashboardPage() {
-  const { 
-    isLoading, 
-    hasProfile, 
-    profile, 
-    error, 
-    refreshProfile, 
-    needsOnboarding, 
-    isInitialized 
+  const {
+    isLoading,
+    hasProfile,
+    profile,
+    error,
+    refreshProfile,
+    needsOnboarding,
+    isInitialized,
   } = useUserState();
   const [domains, setDomains] = useState<string[]>([]);
   const [domainInput, setDomainInput] = useState("");
@@ -33,23 +52,33 @@ export default function DashboardPage() {
     DomainRecommendation[]
   >([]);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isDragActive, setIsDragActive] = useState(false);
+  const [uploadSuccess, setUploadSuccess] = useState(false);
   const router = useRouter();
-  const { isSignedIn, isLoaded } = useUser();
+  const { isSignedIn, isLoaded, user } = useUser();
 
   // Handle redirects only after everything is initialized
   useEffect(() => {
     if (!isLoaded || !isInitialized) return;
-    
+
     if (!isSignedIn) {
       router.push("/");
       return;
     }
-    
+
     if (needsOnboarding && !hasProfile) {
       router.push("/onboarding");
       return;
     }
-  }, [isLoaded, isInitialized, isSignedIn, needsOnboarding, hasProfile, router]);
+  }, [
+    isLoaded,
+    isInitialized,
+    isSignedIn,
+    needsOnboarding,
+    hasProfile,
+    router,
+  ]);
 
   const handleAddDomain = () => {
     if (domainInput.trim()) {
@@ -58,19 +87,66 @@ export default function DashboardPage() {
     }
   };
 
-  const handleCsvUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
+  const handleFileUpload = (file: File) => {
+    const isCSV =
+      file.type === "text/csv" || file.name.toLowerCase().endsWith(".csv");
+
+    if (file && isCSV) {
       const reader = new FileReader();
       reader.onload = (e) => {
         const text = e.target?.result as string;
         const lines = text
           .split("\n")
           .map((line) => line.trim())
-          .filter((line) => line);
+          .filter((line) => line && !line.startsWith("#")) // Filter out comments
+          .map((line) => line.split(",")[0].trim()) // Take first column if multiple columns
+          .filter((domain) => domain.length > 0);
         setDomains([...domains, ...lines]);
+        setUploadSuccess(true);
+        setTimeout(() => setUploadSuccess(false), 3000);
       };
       reader.readAsText(file);
+    } else {
+      alert("Please upload a valid CSV file.");
+    }
+  };
+
+  const handleCsvUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      handleFileUpload(file);
+    }
+  };
+
+  const handleDragEnter = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragActive(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragActive(false);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragActive(false);
+
+    const files = Array.from(e.dataTransfer.files);
+    const csvFile = files.find(
+      (file) => file.type === "text/csv" || file.name.endsWith(".csv")
+    );
+
+    if (csvFile) {
+      handleFileUpload(csvFile);
     }
   };
 
@@ -104,32 +180,18 @@ export default function DashboardPage() {
   // Show loading state while initializing or loading data
   if (!isLoaded || !isInitialized || isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex flex-col items-center justify-center p-4">
-        <div className="text-center space-y-6 max-w-md mx-auto">
-          <div className="relative">
-            <div className="w-16 h-16 mx-auto mb-4">
-              <LoadingSpinner size="lg" className="w-full h-full" />
-            </div>
-            <div className="absolute inset-0 w-16 h-16 mx-auto rounded-full bg-blue-100 animate-ping opacity-20"></div>
+      <div className="min-h-screen bg-white flex flex-col items-center justify-center">
+        <div className="text-center space-y-8 max-w-md mx-auto">
+          <div className="w-12 h-12 mx-auto">
+            <LoadingSpinner size="lg" className="w-full h-full text-gray-400" />
           </div>
-          <div className="space-y-3">
-            <h2 className="text-2xl font-bold text-gray-800">
-              Loading Your Dashboard
+          <div className="space-y-4">
+            <h2 className="text-2xl font-light text-gray-900">
+              Loading Dashboard
             </h2>
             <p className="text-gray-600 leading-relaxed">
-              Initializing your personalized dashboard...
+              Preparing your workspace...
             </p>
-          </div>
-          <div className="flex justify-center space-x-1">
-            <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce"></div>
-            <div
-              className="w-2 h-2 bg-blue-500 rounded-full animate-bounce"
-              style={{ animationDelay: "0.1s" }}
-            ></div>
-            <div
-              className="w-2 h-2 bg-blue-500 rounded-full animate-bounce"
-              style={{ animationDelay: "0.2s" }}
-            ></div>
           </div>
         </div>
       </div>
@@ -139,30 +201,28 @@ export default function DashboardPage() {
   // Show error state
   if (error) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex flex-col items-center justify-center p-4">
-        <div className="bg-white shadow-xl rounded-2xl p-8 max-w-md text-center space-y-6 border border-gray-100">
-          <div className="flex justify-center">
-            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center">
-              <span className="text-red-600 text-2xl">⚠️</span>
-            </div>
+      <div className="min-h-screen bg-white flex flex-col items-center justify-center">
+        <div className="text-center space-y-8 max-w-md mx-auto px-8">
+          <div className="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto">
+            <span className="text-gray-600 text-2xl">⚠️</span>
           </div>
-          <div className="space-y-3">
-            <h2 className="text-xl font-semibold text-gray-800">
+          <div className="space-y-4">
+            <h2 className="text-2xl font-light text-gray-900">
               Something went wrong
             </h2>
-            <p className="text-gray-600">{error}</p>
+            <p className="text-gray-600 leading-relaxed">{error}</p>
           </div>
           <div className="space-y-3">
             <Button
               onClick={refreshProfile}
-              className="w-full bg-blue-600 hover:bg-blue-700"
+              className="w-full bg-gray-900 hover:bg-gray-800 text-white"
             >
               Try Again
             </Button>
             <Button
               variant="outline"
               onClick={() => router.push("/")}
-              className="w-full"
+              className="w-full border-gray-200 text-gray-700 hover:bg-gray-50"
             >
               Go Home
             </Button>
@@ -176,24 +236,22 @@ export default function DashboardPage() {
   // So if we reach here, we should have a valid profile
   if (!hasProfile || !profile) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex flex-col items-center justify-center p-4">
-        <div className="bg-white shadow-xl rounded-2xl p-8 max-w-md text-center space-y-6 border border-gray-100">
-          <div className="flex justify-center">
-            <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center">
-              <Target className="w-8 h-8 text-blue-600" />
-            </div>
+      <div className="min-h-screen bg-white flex flex-col items-center justify-center">
+        <div className="text-center space-y-8 max-w-md mx-auto px-8">
+          <div className="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto">
+            <Target className="w-8 h-8 text-gray-600" />
           </div>
-          <div className="space-y-3">
-            <h2 className="text-xl font-semibold text-gray-800">
-              Setting up your profile
+          <div className="space-y-4">
+            <h2 className="text-2xl font-light text-gray-900">
+              Complete Your Setup
             </h2>
-            <p className="text-gray-600">
-              Please complete your onboarding to access the dashboard.
+            <p className="text-gray-600 leading-relaxed">
+              Please complete your profile to access the dashboard.
             </p>
           </div>
           <Button
             onClick={() => router.push("/onboarding")}
-            className="w-full bg-blue-600 hover:bg-blue-700"
+            className="w-full bg-gray-900 hover:bg-gray-800 text-white"
           >
             Complete Setup
           </Button>
@@ -203,257 +261,275 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 p-4 md:p-6">
-      <div className="max-w-6xl mx-auto space-y-6">
-        <div className="text-center mb-10 animate-in">
-          <h1 className="text-3xl font-bold text-gray-800 mb-2">
-            Domain Investment Dashboard
-          </h1>
-          <p className="text-gray-600 text-lg max-w-2xl mx-auto">
-            Your personalized domain investment dashboard is ready. Here&rsquo;s
-            your profile overview and recommendations.
-          </p>
+    <div className="min-h-screen bg-gray-50/30">
+      {/* Compact Header */}
+      <div className="bg-white border-b border-gray-100">
+        <div className="max-w-7xl mx-auto px-6 py-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-light text-gray-900">
+                Welcome back, {user?.firstName || "Investor"}
+              </h1>
+              <p className="text-gray-500 text-sm mt-1">
+                Your domain investment dashboard
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              onClick={() => setIsEditModalOpen(true)}
+              className="bg-white border-gray-200 hover:bg-gray-50 text-gray-700 px-4 py-2 text-sm"
+            >
+              <Edit className="w-4 h-4 mr-2" />
+              Edit Profile
+            </Button>
+          </div>
         </div>
+      </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Profile Summary */}
-          <Card className="border-0 shadow-lg bg-white/80 backdrop-blur-sm animate-in slide-in-from-right-5">
-            <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 py-4 rounded-t-lg">
-              <CardTitle className="text-lg font-semibold text-blue-700 flex items-center gap-2">
-                <Target className="h-5 w-5 text-blue-600" />
+      {/* Main Content */}
+      <div className="max-w-7xl mx-auto px-6 py-8">
+        {/* Main Dashboard Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left Column - Profile Overview */}
+          <div className="lg:col-span-1 space-y-6">
+            {/* Quick Stats */}
+            <div className="bg-white rounded-2xl border border-gray-100 p-6">
+              <h3 className="text-lg font-medium text-gray-900 mb-4">
                 Investment Profile
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-6 space-y-6">
-              <div>
-                <span className="text-sm text-gray-500 block mb-2">
-                  Risk Appetite
-                </span>
-                <Badge
-                  variant={
-                    profile.riskAppetite === "Conservative"
-                      ? "secondary"
-                      : profile.riskAppetite === "Moderate"
-                      ? "default"
-                      : "destructive"
-                  }
-                  className="text-sm py-2 px-4 font-medium"
-                >
-                  {profile.riskAppetite}
-                </Badge>
+              </h3>
+              <div className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-gray-600">Risk Appetite</span>
+                  <span className="font-medium text-gray-900">
+                    {profile.riskAppetite}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-gray-600">Monthly Budget</span>
+                  <span className="font-medium text-gray-900">
+                    ${profile.monthlyBudget}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-gray-600">Profit Target</span>
+                  <span className="font-medium text-green-600">
+                    {profile.profitTargetPercentage}%
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-gray-600">
+                    Investment Strategy
+                  </span>
+                  <span className="font-medium text-gray-900 text-sm">
+                    {profile.investmentStrategy}
+                  </span>
+                </div>
               </div>
-              <div>
-                <span className="text-sm text-gray-500 block mb-2">
-                  Monthly Budget
-                </span>
-                <span className="font-semibold text-lg text-gray-800">
-                  {profile.monthlyBudget}
-                </span>
-              </div>
-              <div>
-                <span className="text-sm text-gray-500 block mb-2">
-                  Profit Target
-                </span>
-                <span className="font-semibold text-lg text-gray-800">
-                  {profile.profitTargetPercentage}%
-                </span>
-              </div>
-            </CardContent>
-          </Card>
+            </div>
 
-          {/* Domain Input */}
-          <Card className="border-0 shadow-lg bg-white/80 backdrop-blur-sm animate-in slide-in-from-right-5">
-            <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 py-4 rounded-t-lg">
-              <CardTitle className="text-lg font-semibold text-blue-700 flex items-center gap-2">
-                <Search className="h-5 w-5 text-blue-600" />
-                Add Domains
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-6 space-y-4">
-              <div className="space-y-2">
-                <Label
-                  htmlFor="domainInput"
-                  className="text-sm text-gray-600 font-medium"
-                >
-                  Add Domain Manually
-                </Label>
-                <div className="flex gap-2">
+            {/* Domain List */}
+            {domains.length > 0 && (
+              <div className="bg-white rounded-2xl border border-gray-100 p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-medium text-gray-900">
+                    Domains ({domains.length})
+                  </h3>
+                  <Button
+                    onClick={handleGetRecommendations}
+                    disabled={isProcessing}
+                    size="sm"
+                    className="bg-gray-900 hover:bg-gray-800 text-white"
+                  >
+                    {isProcessing ? (
+                      <>
+                        <LoadingSpinner size="sm" className="mr-2" />
+                        Analyzing
+                      </>
+                    ) : (
+                      <>
+                        <Search className="w-4 h-4 mr-2" />
+                        Analyze
+                      </>
+                    )}
+                  </Button>
+                </div>
+                <div className="space-y-2 max-h-64 overflow-y-auto">
+                  {domains.map((domain, index) => (
+                    <div
+                      key={index}
+                      className="flex items-center justify-between p-3 bg-gray-50 rounded-xl"
+                    >
+                      <span className="font-medium text-gray-900 text-sm">
+                        {domain}
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleRemoveDomain(index)}
+                        className="text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg h-8 w-8 p-0"
+                      >
+                        ×
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Right Column - Domain Input & Analysis */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Domain Input Section */}
+            <div className="bg-white rounded-2xl border border-gray-100 p-6">
+              <h3 className="text-lg font-medium text-gray-900 mb-6">
+                Add Domains for Analysis
+              </h3>
+
+              {/* Manual Input */}
+              <div className="space-y-4 mb-6">
+                <div className="flex gap-3">
                   <Input
-                    id="domainInput"
                     value={domainInput}
                     onChange={(e) => setDomainInput(e.target.value)}
-                    placeholder="e.g., example.com"
-                    className="flex-1 border-gray-300 focus:border-blue-400"
+                    placeholder="Enter domain (e.g., example.com)"
+                    className="flex-1 border-gray-200 focus:border-gray-400 rounded-xl"
+                    onKeyPress={(e) => e.key === "Enter" && handleAddDomain()}
                   />
                   <Button
                     onClick={handleAddDomain}
                     disabled={!domainInput.trim()}
-                    className="bg-blue-600 hover:bg-blue-700"
+                    className="bg-gray-900 hover:bg-gray-800 text-white px-6 rounded-xl"
                   >
                     Add
                   </Button>
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label
-                  htmlFor="csvUpload"
-                  className="text-sm text-gray-600 font-medium"
-                >
-                  Upload CSV File
-                </Label>
-                <Input
-                  id="csvUpload"
-                  type="file"
-                  accept=".csv"
-                  onChange={handleCsvUpload}
-                  className="flex-1 border-gray-300 focus:border-blue-400"
-                />
-              </div>
-              <div className="space-y-2">
-                <span className="text-sm text-gray-600 font-medium block">
-                  Added Domains ({domains.length})
-                </span>
-                {domains.length > 0 ? (
-                  <div className="border rounded-lg p-3 max-h-32 overflow-y-auto bg-gray-50/50">
-                    <ul className="space-y-2">
-                      {domains.map((domain, index) => (
-                        <li
-                          key={index}
-                          className="flex justify-between items-center text-sm p-2 bg-white rounded-md border border-gray-200 shadow-sm"
-                        >
-                          <span className="font-medium text-gray-700">
-                            {domain}
-                          </span>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleRemoveDomain(index)}
-                            className="text-red-500 hover:text-red-700 hover:bg-red-50"
-                          >
-                            Remove
-                          </Button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : (
-                  <div className="text-sm text-gray-400 italic py-6 text-center border rounded-lg bg-gray-50/30">
-                    No domains added yet.
-                  </div>
-                )}
-              </div>
-              <Button
-                onClick={handleGetRecommendations}
-                disabled={domains.length === 0 || isProcessing}
-                className="w-full mt-4 bg-blue-600 hover:bg-blue-700"
-              >
-                {isProcessing ? (
-                  <>
-                    <LoadingSpinner
-                      size="sm"
-                      className="border-white border-t-transparent mr-2"
+
+              {/* Drag and Drop */}
+              <div className="relative">
+                <div className="absolute inset-x-0 top-0 flex items-center">
+                  <div className="flex-1 border-t border-gray-200"></div>
+                  <span className="px-3 text-sm text-gray-500 bg-white">
+                    or upload CSV
+                  </span>
+                  <div className="flex-1 border-t border-gray-200"></div>
+                </div>
+
+                <div className="pt-6">
+                  <div
+                    className={`relative border-2 border-dashed rounded-xl p-6 text-center transition-all duration-200 cursor-pointer ${
+                      uploadSuccess
+                        ? "border-green-400 bg-green-50"
+                        : isDragActive
+                        ? "border-gray-400 bg-gray-50"
+                        : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+                    }`}
+                    onDragEnter={handleDragEnter}
+                    onDragLeave={handleDragLeave}
+                    onDragOver={handleDragOver}
+                    onDrop={handleDrop}
+                  >
+                    <input
+                      type="file"
+                      accept=".csv"
+                      onChange={handleCsvUpload}
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                     />
-                    Processing...
-                  </>
-                ) : (
-                  "Get Recommendations"
-                )}
-              </Button>
-            </CardContent>
-          </Card>
-
-          {/* Quick Actions */}
-          <Card className="border-0 shadow-lg bg-white/80 backdrop-blur-sm animate-in slide-in-from-right-5">
-            <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 py-4 rounded-t-lg">
-              <CardTitle className="text-lg font-semibold text-blue-700 flex items-center gap-2">
-                <TrendingUp className="h-5 w-5 text-blue-600" />
-                Quick Actions
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-6 space-y-4">
-              <Button
-                variant="outline"
-                className="w-full h-20 flex flex-col items-center gap-2 hover:bg-blue-50 hover:border-blue-300 transition-all border-gray-300"
-              >
-                <Search className="h-6 w-6 text-blue-600" />
-                <div className="text-center">
-                  <div className="font-semibold text-gray-800">
-                    Domain Search
-                  </div>
-                  <div className="text-xs text-gray-500">
-                    Find domains matching your criteria
-                  </div>
-                </div>
-              </Button>
-
-              <Button
-                variant="outline"
-                className="w-full h-20 flex flex-col items-center gap-2 hover:bg-green-50 hover:border-green-300 transition-all border-gray-300"
-              >
-                <PieChart className="h-6 w-6 text-green-600" />
-                <div className="text-center">
-                  <div className="font-semibold text-gray-800">
-                    Portfolio Analysis
-                  </div>
-                  <div className="text-xs text-gray-500">
-                    Analyze your current domains
+                    <div className="space-y-3">
+                      <div
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center mx-auto transition-colors ${
+                          uploadSuccess ? "bg-green-100" : "bg-gray-100"
+                        }`}
+                      >
+                        {uploadSuccess ? (
+                          <CheckCircle className="w-5 h-5 text-green-600" />
+                        ) : isDragActive ? (
+                          <FileText className="w-5 h-5 text-gray-600" />
+                        ) : (
+                          <Upload className="w-5 h-5 text-gray-600" />
+                        )}
+                      </div>
+                      <div className="space-y-1">
+                        <p
+                          className={`text-sm font-medium ${
+                            uploadSuccess ? "text-green-900" : "text-gray-900"
+                          }`}
+                        >
+                          {uploadSuccess
+                            ? "File uploaded successfully!"
+                            : isDragActive
+                            ? "Drop your CSV file here"
+                            : "Drag and drop CSV file"}
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          {uploadSuccess
+                            ? "Domains added to your list"
+                            : "or click to browse"}
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </Button>
+              </div>
+            </div>
 
-              <Button
-                variant="outline"
-                className="w-full h-20 flex flex-col items-center gap-2 hover:bg-purple-50 hover:border-purple-300 transition-all border-gray-300"
-              >
-                <TrendingUp className="h-6 w-6 text-purple-600" />
-                <div className="text-center">
-                  <div className="font-semibold text-gray-800">
-                    Market Insights
-                  </div>
-                  <div className="text-xs text-gray-500">
-                    Get latest market trends
-                  </div>
+            {/* Analysis Results */}
+            {recommendations.length > 0 && (
+              <div className="bg-white rounded-2xl border border-gray-100 p-6">
+                <h3 className="text-lg font-medium text-gray-900 mb-6">
+                  Analysis Results
+                </h3>
+                <div className="space-y-4">
+                  {recommendations.map((rec, index) => (
+                    <div
+                      key={index}
+                      className="border border-gray-100 rounded-xl p-4"
+                    >
+                      <h4 className="font-medium text-gray-900 mb-3 text-sm">
+                        {rec.domain}
+                      </h4>
+                      <div className="space-y-2">
+                        {rec.recommendations.map((item, idx) => (
+                          <div key={idx} className="flex items-start gap-3">
+                            <div className="w-5 h-5 bg-gray-100 text-gray-600 rounded-full flex items-center justify-center text-xs font-medium flex-shrink-0 mt-0.5">
+                              {idx + 1}
+                            </div>
+                            <div className="text-sm text-gray-700 leading-relaxed">
+                              {item}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              </Button>
-            </CardContent>
-          </Card>
+              </div>
+            )}
+
+            {/* Welcome State */}
+            {domains.length === 0 && (
+              <div className="bg-white rounded-2xl border border-gray-100 p-8 text-center">
+                <div className="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                  <PieChart className="w-8 h-8 text-gray-600" />
+                </div>
+                <h3 className="text-lg font-medium text-gray-900 mb-2">
+                  Ready to Analyze Domains
+                </h3>
+                <p className="text-gray-600 text-sm">
+                  Add domains above to get started with your investment analysis
+                </p>
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Recommendations */}
-        {recommendations.length > 0 && (
-          <Card className="border-0 shadow-lg bg-white/80 backdrop-blur-sm animate-in">
-            <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 py-4 rounded-t-lg">
-              <CardTitle className="text-lg font-semibold text-blue-700 flex items-center gap-2">
-                <Lightbulb className="h-5 w-5 text-blue-600" />
-                Price Recommendations
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-6">
-              <div className="space-y-6">
-                {recommendations.map((rec, index) => (
-                  <div
-                    key={index}
-                    className="border rounded-xl p-6 bg-gradient-to-r from-gray-50 to-blue-50/30 border-gray-200"
-                  >
-                    <h3 className="text-lg font-semibold text-gray-800 mb-4">
-                      {rec.domain}
-                    </h3>
-                    <ul className="space-y-3 text-sm text-gray-600">
-                      {rec.recommendations.map((item, idx) => (
-                        <li key={idx} className="flex items-start gap-3">
-                          <span className="bg-blue-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-semibold mt-0.5 flex-shrink-0">
-                            {idx + 1}
-                          </span>
-                          <span className="leading-relaxed">{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        )}
+        {/* Edit Profile Modal */}
+        <EditProfileModal
+          isOpen={isEditModalOpen}
+          onClose={() => setIsEditModalOpen(false)}
+          currentProfile={profile}
+          onProfileUpdate={refreshProfile}
+        />
       </div>
     </div>
   );

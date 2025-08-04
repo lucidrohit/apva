@@ -304,32 +304,32 @@ export default function OnboardingForm() {
   const Icon = currentStepData.icon;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center p-4">
+    <div className="flex items-center justify-center">
       <motion.div
-        className="w-full max-w-2xl"
+        className="w-full max-w-3xl"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
       >
-        <Card className="backdrop-blur-sm bg-white/80 shadow-xl border-0 overflow-hidden">
+        <Card className="backdrop-blur-sm bg-white/95 shadow-2xl border-0 overflow-hidden rounded-3xl">
           {/* Header */}
-          <div className="p-8 pb-6">
+          <div className="p-10 pb-8">
             <motion.div
-              className="text-center mb-8"
+              className="text-center mb-10"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.2 }}
             >
               <div
-                className={`inline-flex p-4 rounded-2xl bg-gradient-to-r ${currentStepData.color} mb-4`}
+                className={`inline-flex p-5 rounded-3xl bg-gradient-to-r ${currentStepData.color} mb-6 shadow-lg`}
               >
-                <Icon className="w-8 h-8 text-white" />
+                <Icon className="w-10 h-10 text-white" />
               </div>
-              <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                Welcome to APVA
+              <h1 className="text-4xl font-bold text-gray-900 mb-3">
+                {currentStepData.title} Setup
               </h1>
-              <p className="text-gray-600 text-lg">
-                Let&rsquo;s personalize your domain investment journey
+              <p className="text-gray-600 text-xl">
+                {currentStepData.subtitle}
               </p>
             </motion.div>
 

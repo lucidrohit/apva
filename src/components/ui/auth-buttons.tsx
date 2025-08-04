@@ -2,17 +2,15 @@
 
 import { SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
 import { Button } from "./button";
-import { LogIn, UserPlus } from "lucide-react";
 
 export function AuthSignInButton() {
   return (
     <SignInButton mode="modal">
-      <Button 
-        variant="outline" 
+      <Button
+        variant="outline"
         size="sm"
-        className="flex items-center gap-2 hover:bg-blue-50 border-blue-200 text-blue-600"
+        className="border-gray-200 text-gray-700 hover:bg-gray-50 hover:border-gray-300"
       >
-        <LogIn className="h-4 w-4" />
         Sign In
       </Button>
     </SignInButton>
@@ -22,11 +20,7 @@ export function AuthSignInButton() {
 export function AuthSignUpButton() {
   return (
     <SignUpButton mode="modal">
-      <Button 
-        size="sm"
-        className="flex items-center gap-2 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white shadow-lg hover:shadow-xl transition-all duration-200"
-      >
-        <UserPlus className="h-4 w-4" />
+      <Button size="sm" className="bg-gray-900 hover:bg-gray-800 text-white">
         Sign Up
       </Button>
     </SignUpButton>
@@ -35,13 +29,14 @@ export function AuthSignUpButton() {
 
 export function AuthUserButton() {
   return (
-    <UserButton 
+    <UserButton
       appearance={{
         elements: {
-          avatarBox: "w-9 h-9 border-2 border-blue-200 hover:border-blue-400 transition-colors",
+          avatarBox:
+            "w-9 h-9 border-2 border-gray-200 hover:border-gray-300 transition-colors",
           userButtonPopoverCard: "shadow-xl border-0",
-          userButtonPopoverActionButton: "hover:bg-blue-50",
-        }
+          userButtonPopoverActionButton: "hover:bg-gray-50",
+        },
       }}
     />
   );
