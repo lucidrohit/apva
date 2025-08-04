@@ -9,25 +9,26 @@ import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 export default function OnboardingPage() {
   const { isLoaded, isSignedIn } = useUser();
-  const { isLoading, hasProfile, needsOnboarding } = useUserState();
+  const { isLoading, hasProfile, needsOnboarding, isInitialized } = useUserState();
   const router = useRouter();
 
-  // Redirect non-authenticated users
+  // Handle redirects only after everything is initialized
   useEffect(() => {
-    if (isLoaded && !isSignedIn) {
+    if (!isLoaded || !isInitialized) return;
+    
+    if (!isSignedIn) {
       router.push("/sign-in");
+      return;
     }
-  }, [isLoaded, isSignedIn, router]);
-
-  // Redirect if onboarding is already completed
-  useEffect(() => {
-    if (!isLoading && hasProfile && !needsOnboarding) {
+    
+    if (hasProfile && !needsOnboarding) {
       router.push("/dashboard");
+      return;
     }
-  }, [isLoading, hasProfile, needsOnboarding, router]);
+  }, [isLoaded, isInitialized, isSignedIn, hasProfile, needsOnboarding, router]);
 
-  // Show loading state while checking user status
-  if (!isLoaded || isLoading) {
+  // Show loading state while initializing or checking user status
+  if (!isLoaded || !isInitialized || isLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex flex-col items-center justify-center p-4">
         <div className="text-center space-y-6 max-w-md mx-auto">
@@ -42,7 +43,7 @@ export default function OnboardingPage() {
               Preparing Your Setup
             </h2>
             <p className="text-gray-600 leading-relaxed">
-              Just a moment while we get everything ready for you...
+              Setting up your personalized experience...
             </p>
           </div>
           <div className="flex justify-center space-x-1">

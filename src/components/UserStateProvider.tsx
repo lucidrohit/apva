@@ -27,6 +27,7 @@ interface UserState {
   profile: UserProfile | null;
   error: string | null;
   needsOnboarding: boolean;
+  isInitialized: boolean;
 }
 
 interface UserStateContextType extends UserState {
@@ -44,11 +45,29 @@ export function UserStateProvider({ children }: { children: React.ReactNode }) {
     profile: null,
     error: null,
     needsOnboarding: false,
+    isInitialized: false,
   });
+  const [minLoadingTime, setMinLoadingTime] = useState(true);
 
   const { user, isLoaded, isSignedIn } = useUser();
   const router = useRouter();
   const pathname = usePathname();
+
+  // Minimum loading time to prevent flickering
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setMinLoadingTime(false);
+      // Update state when minimum time expires if we were waiting
+      setState((prev) => {
+        if (prev.isLoading && !prev.isInitialized) {
+          return { ...prev, isLoading: false, isInitialized: true };
+        }
+        return prev;
+      });
+    }, 800); // Show loading for at least 800ms
+
+    return () => clearTimeout(timer);
+  }, []);
 
   const checkUserState = useCallback(async () => {
     setState((prev) => ({ ...prev, isLoading: true, error: null }));
@@ -72,17 +91,13 @@ export function UserStateProvider({ children }: { children: React.ReactNode }) {
 
       if (!onboardingData.onboardingCompleted) {
         setState({
-          isLoading: false,
+          isLoading: minLoadingTime,
           hasProfile: false,
           profile: null,
           error: null,
           needsOnboarding: true,
+          isInitialized: !minLoadingTime,
         });
-
-        // Only redirect if not already on onboarding page
-        if (pathname !== "/onboarding") {
-          router.push("/onboarding");
-        }
         return;
       }
 
@@ -100,15 +115,13 @@ export function UserStateProvider({ children }: { children: React.ReactNode }) {
         if (profileResponse.status === 404) {
           // Profile not found but onboarding says complete - redirect to onboarding
           setState({
-            isLoading: false,
+            isLoading: minLoadingTime,
             hasProfile: false,
             profile: null,
             error: null,
             needsOnboarding: true,
+            isInitialized: !minLoadingTime,
           });
-          if (pathname !== "/onboarding") {
-            router.push("/onboarding");
-          }
           return;
         }
         throw new Error("Failed to load profile");
@@ -116,23 +129,25 @@ export function UserStateProvider({ children }: { children: React.ReactNode }) {
 
       const profileData = await profileResponse.json();
       setState({
-        isLoading: false,
+        isLoading: minLoadingTime,
         hasProfile: true,
         profile: profileData.profile,
         error: null,
         needsOnboarding: false,
+        isInitialized: !minLoadingTime,
       });
     } catch (error) {
       console.error("Error checking user state:", error);
       setState({
-        isLoading: false,
+        isLoading: minLoadingTime,
         hasProfile: false,
         profile: null,
         error: "Failed to load user data. Please try again.",
         needsOnboarding: false,
+        isInitialized: !minLoadingTime,
       });
     }
-  }, [router, pathname]);
+  }, [router, pathname, minLoadingTime]);
 
   const refreshProfile = async () => {
     await checkUserState();
@@ -148,15 +163,19 @@ export function UserStateProvider({ children }: { children: React.ReactNode }) {
       pathname === "/sign-up";
 
     if (shouldSkip) {
-      setState((prev) => ({ ...prev, isLoading: false }));
+      setState((prev) => ({ 
+        ...prev, 
+        isLoading: minLoadingTime, 
+        isInitialized: !minLoadingTime 
+      }));
       return;
     }
 
     // Only check user state for authenticated users on relevant pages
-    if (user) {
+    if (user && isLoaded && isSignedIn) {
       checkUserState();
     }
-  }, [isLoaded, isSignedIn, user, pathname, checkUserState]);
+  }, [isLoaded, isSignedIn, user, pathname, checkUserState, minLoadingTime]);
 
   const contextValue: UserStateContextType = {
     ...state,

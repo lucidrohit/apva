@@ -18,8 +18,15 @@ interface DomainRecommendation {
 }
 
 export default function DashboardPage() {
-  const { isLoading, hasProfile, profile, error, refreshProfile } =
-    useUserState();
+  const { 
+    isLoading, 
+    hasProfile, 
+    profile, 
+    error, 
+    refreshProfile, 
+    needsOnboarding, 
+    isInitialized 
+  } = useUserState();
   const [domains, setDomains] = useState<string[]>([]);
   const [domainInput, setDomainInput] = useState("");
   const [recommendations, setRecommendations] = useState<
@@ -27,14 +34,22 @@ export default function DashboardPage() {
   >([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const router = useRouter();
-  const { isSignedIn } = useUser();
+  const { isSignedIn, isLoaded } = useUser();
 
-  // Redirect non-authenticated users
+  // Handle redirects only after everything is initialized
   useEffect(() => {
-    if (!isLoading && !isSignedIn) {
+    if (!isLoaded || !isInitialized) return;
+    
+    if (!isSignedIn) {
       router.push("/");
+      return;
     }
-  }, [isLoading, isSignedIn, router]);
+    
+    if (needsOnboarding && !hasProfile) {
+      router.push("/onboarding");
+      return;
+    }
+  }, [isLoaded, isInitialized, isSignedIn, needsOnboarding, hasProfile, router]);
 
   const handleAddDomain = () => {
     if (domainInput.trim()) {
@@ -86,8 +101,8 @@ export default function DashboardPage() {
     setDomains(domains.filter((_, i) => i !== index));
   };
 
-  // Show loading state
-  if (isLoading) {
+  // Show loading state while initializing or loading data
+  if (!isLoaded || !isInitialized || isLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex flex-col items-center justify-center p-4">
         <div className="text-center space-y-6 max-w-md mx-auto">
@@ -102,8 +117,7 @@ export default function DashboardPage() {
               Loading Your Dashboard
             </h2>
             <p className="text-gray-600 leading-relaxed">
-              We&rsquo;re preparing your personalized domain investment
-              experience...
+              Initializing your personalized dashboard...
             </p>
           </div>
           <div className="flex justify-center space-x-1">
