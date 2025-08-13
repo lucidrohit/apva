@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { useUserState } from "@/components/UserStateProvider";
@@ -24,12 +24,102 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+// charts removed per request
 import EditProfileModal from "@/components/EditProfileModal";
+import { ChartContainer } from "@/components/ui/chart";
+// charts removed
+
+interface PricingTier {
+  name: string;
+  price_usd: number;
+  buyer_persona?: string;
+  hold_time?: string;
+  rationale?: string;
+}
+
+interface MarketAnalysisSignal {
+  indicator: string;
+  strength?: number;
+  confidence?: number;
+  evidence?: string[];
+  implications?: string[];
+}
+
+interface MarketAnalysisPrediction {
+  aspect: string;
+  timeframe?: string;
+  prediction?: string;
+  confidence?: number;
+  supporting_signals?: string[];
+}
+
+interface MarketAnalysisThreatOrOpportunity {
+  type?: string;
+  description?: string;
+  severity?: number;
+  timeframe?: string;
+  timing?: string;
+  mitigation?: string[];
+  action_steps?: string[];
+}
+
+interface MarketAnalysis {
+  market_phase?: string;
+  trend_strength?: number;
+  confidence?: number;
+  signals?: MarketAnalysisSignal[];
+  predictions?: MarketAnalysisPrediction[];
+  opportunities?: MarketAnalysisThreatOrOpportunity[];
+  threats?: MarketAnalysisThreatOrOpportunity[];
+}
+
+interface PortfolioSummary {
+  total_value?: number;
+  risk_adjusted_value?: number;
+  value_at_risk?: number;
+  risk_score?: number;
+  market_phase?: string;
+  trend_strength?: number;
+  pricing_range?: {
+    floor?: number;
+    strategic?: number;
+    spread?: number;
+  };
+  investment_outlook?: string;
+}
+
+interface PortfolioAnalysis {
+  total_value?: number;
+  risk_adjusted_value?: number;
+  opportunities?: any[];
+  gaps?: any[];
+  recommendations?: any[];
+  confidence?: number;
+}
+
+interface RiskAnalysis {
+  overall_score?: number;
+  base_score?: number;
+  adjusted_score?: number;
+  primary_factors?: any[];
+  emerging_risks?: any[];
+  market_risks?: any[];
+  confidence?: number;
+}
+
+interface DomainReport {
+  domain: string;
+  market_analysis?: MarketAnalysis;
+  portfolio_analysis?: PortfolioAnalysis;
+  portfolio_summary?: PortfolioSummary;
+  risk_analysis?: RiskAnalysis;
+  pricing_tiers?: PricingTier[];
+}
 
 interface DomainRecommendation {
   domain: string;
@@ -48,10 +138,22 @@ export default function DashboardPage() {
   } = useUserState();
   const [domains, setDomains] = useState<string[]>([]);
   const [domainInput, setDomainInput] = useState("");
-  const [recommendations, setRecommendations] = useState<
-    DomainRecommendation[]
-  >([]);
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [onboardingPayload, setOnboardingPayload] = useState<any | null>(null);
+  const [selectedDomain, setSelectedDomain] = useState<string | null>(null);
+  const [loadingDomain, setLoadingDomain] = useState<string | null>(null);
+  const [reportsByDomain, setReportsByDomain] = useState<
+    Record<string, DomainReport>
+  >({});
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+  const [loadingProgress, setLoadingProgress] = useState<number>(0);
+  const [loadingMessageIndex, setLoadingMessageIndex] = useState<number>(0);
+  const progressIntervalRef = useRef<ReturnType<typeof setInterval> | null>(
+    null
+  );
+  const messageIntervalRef = useRef<ReturnType<typeof setInterval> | null>(
+    null
+  );
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDragActive, setIsDragActive] = useState(false);
   const [uploadSuccess, setUploadSuccess] = useState(false);
@@ -79,6 +181,26 @@ export default function DashboardPage() {
     hasProfile,
     router,
   ]);
+
+  // Load onboarding data explicitly and store locally for report payload
+  useEffect(() => {
+    const loadOnboarding = async () => {
+      try {
+        const res = await fetch("/api/onboarding", {
+          cache: "no-store",
+          headers: { "Cache-Control": "no-cache" },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        setOnboardingPayload(data?.profile ?? null);
+      } catch (e) {
+        // ignore; rely on context profile as fallback if needed
+      }
+    };
+    if (isLoaded && isSignedIn && isInitialized) {
+      loadOnboarding();
+    }
+  }, [isLoaded, isSignedIn, isInitialized]);
 
   const handleAddDomain = () => {
     if (domainInput.trim()) {
@@ -150,28 +272,157 @@ export default function DashboardPage() {
     }
   };
 
-  const handleGetRecommendations = async () => {
-    setIsProcessing(true);
+  function parseDollarRangeToNumber(input?: string): number | null {
+    if (!input) return null;
     try {
-      // Simulate API call to get recommendations
-      const mockRecommendations = domains.map((domain) => ({
-        domain,
-        recommendations: [
-          `Recommendation 1 for ${domain}: $1000 - Based on market trends`,
-          `Recommendation 2 for ${domain}: $1200 - Based on similar sales`,
-          `Recommendation 3 for ${domain}: $1500 - Based on TLD value`,
-          `Recommendation 4 for ${domain}: $1800 - Based on keyword strength`,
-          `Recommendation 5 for ${domain}: $2000 - Based on brandability`,
-          `Recommendation 6 for ${domain}: $2500 - Based on future potential`,
-        ],
-      }));
-      setRecommendations(mockRecommendations);
-    } catch (error) {
-      console.error("Error getting recommendations:", error);
+      const matches = Array.from(
+        input.matchAll(/\$?\s*([0-9]+(?:\.[0-9]+)?)([KkMm]?)/g)
+      );
+      if (matches.length === 0) return null;
+      const values = matches.map((m) => {
+        const num = parseFloat(m[1]);
+        const suffix = (m[2] || "").toLowerCase();
+        if (suffix === "k") return num * 1_000;
+        if (suffix === "m") return num * 1_000_000;
+        return num;
+      });
+      if (values.length === 1) return values[0];
+      const avg = values.reduce((a, b) => a + b, 0) / values.length;
+      return Math.round(avg);
+    } catch {
+      return null;
+    }
+  }
+
+  function buildReportPayloadFromProfile(p: any) {
+    if (!p) return null;
+    const monthly = parseFloat(
+      String(p.monthlyBudget ?? "").replace(/[^0-9.]/g, "")
+    );
+    const annual = parseDollarRangeToNumber(p.annualRevenueTarget);
+    const preferred = Array.isArray(p.preferredTLDs)
+      ? p.preferredTLDs
+          .map((t: string) => {
+            const m = t.match(/(\.[a-z0-9]+)/i);
+            return m ? m[1].toLowerCase() : undefined;
+          })
+          .filter(Boolean)
+      : [];
+    return {
+      name: p.name || "Balanced Growth",
+      acquire_domain: true,
+      risk_appetite: p.riskAppetite || "Moderate",
+      investment_strategy: Array.isArray(p.investmentStrategy)
+        ? p.investmentStrategy.join(", ")
+        : String(p.investmentStrategy || ""),
+      monthly_acquisition_budget: Number.isFinite(monthly) ? monthly : 0,
+      minimum_profit_target: p.profitTargetPercentage
+        ? Number(p.profitTargetPercentage) / 100
+        : 0.75,
+      annual_revenue_target: annual ?? 200000,
+      preferred_tlds: preferred.length
+        ? (preferred as string[])
+        : [".com", ".ai", ".io"],
+      categories_to_avoid: Array.isArray(p.avoidCategories)
+        ? p.avoidCategories
+        : [],
+    };
+  }
+
+  const handleAnalyzeDomain = async (domain: string) => {
+    if (!domain) return;
+    setReportError(null);
+    setSelectedDomain(domain);
+    setIsReportModalOpen(true);
+    // If we already have a cached report, just show it without refetching
+    if (reportsByDomain[domain]) {
+      setLoadingDomain(null);
+      return;
+    }
+    setLoadingDomain(domain);
+    // start creative loader
+    setLoadingProgress(0);
+    setLoadingMessageIndex(0);
+    if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
+    if (messageIntervalRef.current) clearInterval(messageIntervalRef.current);
+    progressIntervalRef.current = setInterval(() => {
+      setLoadingProgress((prev) => {
+        const increment = Math.max(
+          1,
+          Math.min(7, Math.round(Math.random() * 7))
+        );
+        const next = prev + increment;
+        return next >= 90 ? 90 : next; // pause near completion
+      });
+    }, 1200);
+    messageIntervalRef.current = setInterval(() => {
+      setLoadingMessageIndex((i) => (i + 1) % 6);
+    }, 3500);
+    try {
+      const payload = buildReportPayloadFromProfile(
+        onboardingPayload || profile
+      );
+      const startRes = await fetch(
+        `/api/make-report/${encodeURIComponent(domain)}?async=1`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          // 5 minute timeout via AbortController polyfill pattern
+          // Note: native fetch in browsers doesn't support a timeout option; we rely on server hold
+          body: JSON.stringify(payload ?? {}),
+        }
+      );
+      if (!startRes.ok) {
+        const text = await startRes.text();
+        throw new Error(text || `Failed with status ${startRes.status}`);
+      }
+      const startJson = await startRes.json();
+      const pollUrl: string = startJson?.poll;
+      if (!pollUrl) {
+        throw new Error("No poll URL returned");
+      }
+      let attempts = 0;
+      while (attempts < 240) {
+        await new Promise((r) => setTimeout(r, 1000));
+        const pollRes = await fetch(pollUrl, { cache: "no-store" });
+        if (pollRes.status === 200) {
+          const data: DomainReport = await pollRes.json();
+          setReportsByDomain((prev) => ({ ...prev, [domain]: data }));
+          setLoadingProgress(100);
+          break;
+        }
+        if (!pollRes.ok && pollRes.status !== 202) {
+          const text = await pollRes.text();
+          throw new Error(text || `Polling failed (${pollRes.status})`);
+        }
+        attempts += 1;
+      }
+      if (attempts >= 240) {
+        throw new Error("Timed out waiting for report");
+      }
+    } catch (e: any) {
+      setReportError(e?.message || "Failed to analyze domain");
     } finally {
-      setIsProcessing(false);
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+        progressIntervalRef.current = null;
+      }
+      if (messageIntervalRef.current) {
+        clearInterval(messageIntervalRef.current);
+        messageIntervalRef.current = null;
+      }
+      setLoadingDomain(null);
     }
   };
+
+  // cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (progressIntervalRef.current)
+        clearInterval(progressIntervalRef.current);
+      if (messageIntervalRef.current) clearInterval(messageIntervalRef.current);
+    };
+  }, []);
 
   const handleRemoveDomain = (index: number) => {
     setDomains(domains.filter((_, i) => i !== index));
@@ -290,8 +541,8 @@ export default function DashboardPage() {
       <div className="max-w-7xl mx-auto px-6 py-8">
         {/* Main Dashboard Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left Column - Profile Overview */}
-          <div className="lg:col-span-1 space-y-6">
+          {/* Left Column - Profile Overview (scrollable) */}
+          <div className="lg:col-span-1 space-y-6 max-h-[calc(100vh-8rem)] overflow-y-auto pr-2">
             {/* Quick Stats */}
             <div className="bg-white rounded-2xl border border-gray-100 p-6">
               <h3 className="text-lg font-medium text-gray-900 mb-4">
@@ -320,9 +571,12 @@ export default function DashboardPage() {
                   <span className="text-sm text-gray-600">
                     Investment Strategy
                   </span>
-                  <span className="font-medium text-gray-900 text-sm">
-                    {profile.investmentStrategy}
-                  </span>
+                  <span
+                    className="font-medium text-gray-900 text-sm"
+                    dangerouslySetInnerHTML={{
+                      __html: profile.investmentStrategy.join("<br />"),
+                    }}
+                  />
                 </div>
               </div>
             </div>
@@ -334,38 +588,34 @@ export default function DashboardPage() {
                   <h3 className="text-lg font-medium text-gray-900">
                     Domains ({domains.length})
                   </h3>
-                  <Button
-                    onClick={handleGetRecommendations}
-                    disabled={isProcessing}
-                    size="sm"
-                    className="bg-gray-900 hover:bg-gray-800 text-white"
-                  >
-                    {isProcessing ? (
-                      <>
-                        <LoadingSpinner size="sm" className="mr-2" />
-                        Analyzing
-                      </>
-                    ) : (
-                      <>
-                        <Search className="w-4 h-4 mr-2" />
-                        Analyze
-                      </>
-                    )}
-                  </Button>
+                  <span className="text-xs text-gray-500">
+                    Click a domain to analyze
+                  </span>
                 </div>
                 <div className="space-y-2 max-h-64 overflow-y-auto">
                   {domains.map((domain, index) => (
                     <div
                       key={index}
-                      className="flex items-center justify-between p-3 bg-gray-50 rounded-xl"
+                      className={`flex items-center justify-between p-3 rounded-xl border ${
+                        selectedDomain === domain
+                          ? "bg-gray-100 border-gray-200"
+                          : "bg-gray-50 border-transparent"
+                      } cursor-pointer`}
+                      onClick={() => handleAnalyzeDomain(domain)}
                     >
-                      <span className="font-medium text-gray-900 text-sm">
+                      <span className="font-medium text-gray-900 text-sm flex items-center gap-2">
                         {domain}
+                        {loadingDomain === domain && (
+                          <LoadingSpinner size="sm" />
+                        )}
                       </span>
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => handleRemoveDomain(index)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleRemoveDomain(index);
+                        }}
                         className="text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg h-8 w-8 p-0"
                       >
                         ×
@@ -473,38 +723,315 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* Analysis Results */}
-            {recommendations.length > 0 && (
-              <div className="bg-white rounded-2xl border border-gray-100 p-6">
-                <h3 className="text-lg font-medium text-gray-900 mb-6">
-                  Analysis Results
-                </h3>
-                <div className="space-y-4">
-                  {recommendations.map((rec, index) => (
-                    <div
-                      key={index}
-                      className="border border-gray-100 rounded-xl p-4"
-                    >
-                      <h4 className="font-medium text-gray-900 mb-3 text-sm">
-                        {rec.domain}
-                      </h4>
-                      <div className="space-y-2">
-                        {rec.recommendations.map((item, idx) => (
-                          <div key={idx} className="flex items-start gap-3">
-                            <div className="w-5 h-5 bg-gray-100 text-gray-600 rounded-full flex items-center justify-center text-xs font-medium flex-shrink-0 mt-0.5">
-                              {idx + 1}
-                            </div>
-                            <div className="text-sm text-gray-700 leading-relaxed">
-                              {item}
-                            </div>
+            {/* Report Sheet (in-page side panel) */}
+            <Sheet open={isReportModalOpen} onOpenChange={setIsReportModalOpen}>
+              <SheetContent
+                side="right"
+                className="w-full sm:max-w-2xl overflow-x-scroll"
+              >
+                <SheetHeader className="pb-0">
+                  <SheetTitle>
+                    Domain Report{selectedDomain ? `: ${selectedDomain}` : ""}
+                  </SheetTitle>
+                </SheetHeader>
+                <div className="p-4 pt-2">
+                  {loadingDomain === selectedDomain && (
+                    <div className="w-full" role="status" aria-live="polite">
+                      <div className="mb-2 text-sm text-gray-600 flex items-center gap-2">
+                        <span className="relative flex h-2 w-2">
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-gray-400 opacity-75"></span>
+                          <span className="relative inline-flex rounded-full h-2 w-2 bg-gray-600"></span>
+                        </span>
+                        Working on it — this can take ~2 minutes
+                      </div>
+                      <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
+                        <div
+                          className="h-2 bg-gradient-to-r from-gray-700 via-gray-500 to-gray-700 rounded-full"
+                          style={{ width: `${loadingProgress}%` }}
+                        />
+                      </div>
+                      <div className="mt-2 text-xs text-gray-500">
+                        {(() => {
+                          const msgs = [
+                            "Parsing market signals",
+                            "Crunching sales comps",
+                            "Evaluating trend strength",
+                            "Scoring risk factors",
+                            "Building pricing tiers",
+                            "Tuning recommendations",
+                          ];
+                          return msgs[loadingMessageIndex] || msgs[0];
+                        })()}
+                        <span className="ml-2 text-gray-400">
+                          ({loadingProgress}%)
+                        </span>
+                      </div>
+                      <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="p-4 border border-gray-100 rounded-2xl">
+                          <div className="h-4 w-32 bg-gray-100 rounded mb-3 animate-pulse" />
+                          <div className="space-y-2">
+                            <div className="h-3 w-3/4 bg-gray-100 rounded animate-pulse" />
+                            <div className="h-3 w-2/3 bg-gray-100 rounded animate-pulse" />
+                            <div className="h-3 w-1/2 bg-gray-100 rounded animate-pulse" />
                           </div>
-                        ))}
+                        </div>
+                        <div className="p-4 border border-gray-100 rounded-2xl">
+                          <div className="h-4 w-40 bg-gray-100 rounded mb-3 animate-pulse" />
+                          <div className="space-y-2">
+                            <div className="h-3 w-4/5 bg-gray-100 rounded animate-pulse" />
+                            <div className="h-3 w-2/3 bg-gray-100 rounded animate-pulse" />
+                            <div className="h-3 w-1/3 bg-gray-100 rounded animate-pulse" />
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  ))}
+                  )}
+
+                  {reportError && (
+                    <p className="text-sm text-red-600 mb-3">{reportError}</p>
+                  )}
+
+                  {selectedDomain && reportsByDomain[selectedDomain] && (
+                    <div className="space-y-6">
+                      {/* Summary Stats */}
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        <div className="bg-gray-50 rounded-xl p-4 border border-gray-100">
+                          <div className="text-xs text-gray-500">
+                            Market Phase
+                          </div>
+                          <div className="text-sm font-medium text-gray-900 mt-1">
+                            {reportsByDomain[selectedDomain].market_analysis
+                              ?.market_phase || "—"}
+                          </div>
+                        </div>
+                        <div className="bg-gray-50 rounded-xl p-4 border border-gray-100">
+                          <div className="text-xs text-gray-500">
+                            Trend Strength
+                          </div>
+                          <div className="text-sm font-medium text-gray-900 mt-1">
+                            {reportsByDomain[selectedDomain].market_analysis
+                              ?.trend_strength ?? "—"}
+                          </div>
+                        </div>
+                        <div className="bg-gray-50 rounded-xl p-4 border border-gray-100">
+                          <div className="text-xs text-gray-500">
+                            Risk Score
+                          </div>
+                          <div className="text-sm font-medium text-gray-900 mt-1">
+                            {reportsByDomain[selectedDomain].portfolio_summary
+                              ?.risk_score ??
+                              reportsByDomain[selectedDomain].risk_analysis
+                                ?.overall_score ??
+                              "—"}
+                          </div>
+                        </div>
+                        <div className="bg-gray-50 rounded-xl p-4 border border-gray-100">
+                          <div className="text-xs text-gray-500">Outlook</div>
+                          <div className="text-sm font-medium text-gray-900 mt-1">
+                            {reportsByDomain[selectedDomain].portfolio_summary
+                              ?.investment_outlook || "—"}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Portfolio Summary */}
+                      {reportsByDomain[selectedDomain].portfolio_summary && (
+                        <div className="bg-white rounded-2xl border border-gray-100 p-5">
+                          <h4 className="text-base font-medium text-gray-900 mb-3">
+                            Portfolio Summary
+                          </h4>
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-gray-700">
+                            <div>
+                              <div className="text-gray-500">Total Value</div>
+                              <div className="font-medium">
+                                $
+                                {
+                                  reportsByDomain[selectedDomain]
+                                    .portfolio_summary?.total_value
+                                }
+                              </div>
+                            </div>
+                            <div>
+                              <div className="text-gray-500">Risk-Adjusted</div>
+                              <div className="font-medium">
+                                $
+                                {
+                                  reportsByDomain[selectedDomain]
+                                    .portfolio_summary?.risk_adjusted_value
+                                }
+                              </div>
+                            </div>
+                            <div>
+                              <div className="text-gray-500">Value at Risk</div>
+                              <div className="font-medium">
+                                $
+                                {reportsByDomain[selectedDomain]
+                                  .portfolio_summary?.value_at_risk ?? "—"}
+                              </div>
+                            </div>
+                            <div>
+                              <div className="text-gray-500">Trend</div>
+                              <div className="font-medium">
+                                {reportsByDomain[selectedDomain]
+                                  .portfolio_summary?.trend_strength ?? "—"}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Market Analysis */}
+                      {reportsByDomain[selectedDomain].market_analysis && (
+                        <div className="bg-white rounded-2xl border border-gray-100 p-5">
+                          <h4 className="text-base font-medium text-gray-900 mb-3">
+                            Market Analysis
+                          </h4>
+                          <div className="text-sm text-gray-700 space-y-2">
+                            {reportsByDomain[selectedDomain].market_analysis
+                              ?.signals?.length ? (
+                              <div>
+                                <div className="text-gray-900 font-medium mb-1">
+                                  Signals
+                                </div>
+                                <ul className="list-disc ml-5 space-y-1">
+                                  {reportsByDomain[
+                                    selectedDomain
+                                  ].market_analysis!.signals!.map((s, idx) => (
+                                    <li key={idx}>
+                                      <span className="font-medium">
+                                        {s.indicator}
+                                      </span>
+                                      {typeof s.strength !== "undefined" && (
+                                        <span className="text-gray-500">
+                                          {" "}
+                                          — strength {s.strength}
+                                        </span>
+                                      )}
+                                      {s.evidence?.length ? (
+                                        <span className="text-gray-500">
+                                          ; evidence: {s.evidence.join(", ")}
+                                        </span>
+                                      ) : null}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            ) : null}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Risk Analysis */}
+                      {reportsByDomain[selectedDomain].risk_analysis && (
+                        <div className="bg-white rounded-2xl border border-gray-100 p-5">
+                          <h4 className="text-base font-medium text-gray-900 mb-3">
+                            Risk Analysis
+                          </h4>
+                          <div className="text-sm text-gray-700 space-y-2">
+                            <div className="flex flex-wrap gap-6">
+                              <div>
+                                <span className="text-gray-500">Overall:</span>{" "}
+                                {
+                                  reportsByDomain[selectedDomain].risk_analysis
+                                    ?.overall_score
+                                }
+                              </div>
+                              <div>
+                                <span className="text-gray-500">Base:</span>{" "}
+                                {reportsByDomain[selectedDomain].risk_analysis
+                                  ?.base_score ?? "—"}
+                              </div>
+                              <div>
+                                <span className="text-gray-500">Adjusted:</span>{" "}
+                                {reportsByDomain[selectedDomain].risk_analysis
+                                  ?.adjusted_score ?? "—"}
+                              </div>
+                              <div>
+                                <span className="text-gray-500">
+                                  Confidence:
+                                </span>{" "}
+                                {reportsByDomain[selectedDomain].risk_analysis
+                                  ?.confidence ?? "—"}
+                              </div>
+                            </div>
+                            {reportsByDomain[selectedDomain].risk_analysis
+                              ?.primary_factors?.length ? (
+                              <div>
+                                <div className="text-gray-900 font-medium mb-1">
+                                  Primary Factors
+                                </div>
+                                <ul className="list-disc ml-5 space-y-1">
+                                  {reportsByDomain[
+                                    selectedDomain
+                                  ].risk_analysis!.primary_factors!.map(
+                                    (f: any, idx: number) => (
+                                      <li key={idx}>
+                                        {f.factor || "Factor"}:{" "}
+                                        <span className="text-gray-500">
+                                          {f.explanation}
+                                        </span>
+                                      </li>
+                                    )
+                                  )}
+                                </ul>
+                              </div>
+                            ) : null}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Pricing Tiers */}
+                      {reportsByDomain[selectedDomain].pricing_tiers?.length ? (
+                        <div className="bg-white rounded-2xl border border-gray-100 p-5">
+                          <h4 className="text-base font-medium text-gray-900 mb-3">
+                            Pricing Tiers
+                          </h4>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {reportsByDomain[selectedDomain].pricing_tiers!.map(
+                              (t, idx) => (
+                                <div
+                                  key={idx}
+                                  className="rounded-xl border border-gray-100 p-4"
+                                >
+                                  <div className="flex items-center justify-between mb-1">
+                                    <div className="font-medium text-gray-900">
+                                      {t.name}
+                                    </div>
+                                    <div className="text-gray-900 font-semibold">
+                                      ${t.price_usd}
+                                    </div>
+                                  </div>
+                                  {t.buyer_persona && (
+                                    <div className="text-gray-500">
+                                      {t.buyer_persona}
+                                    </div>
+                                  )}
+                                  {t.hold_time && (
+                                    <div className="text-gray-500">
+                                      Hold: {t.hold_time}
+                                    </div>
+                                  )}
+                                  {t.rationale && (
+                                    <details className="mt-2 text-xs text-gray-700">
+                                      <summary className="cursor-pointer text-gray-700">
+                                        Rationale
+                                      </summary>
+                                      <p className="mt-1 leading-relaxed whitespace-pre-wrap">
+                                        {t.rationale}
+                                      </p>
+                                    </details>
+                                  )}
+                                </div>
+                              )
+                            )}
+                          </div>
+                        </div>
+                      ) : null}
+                    </div>
+                  )}
                 </div>
-              </div>
-            )}
+              </SheetContent>
+            </Sheet>
 
             {/* Welcome State */}
             {domains.length === 0 && (
