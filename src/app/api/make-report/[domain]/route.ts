@@ -5,7 +5,7 @@ import { setGlobalDispatcher, Agent } from "undici";
 
 setGlobalDispatcher(
   new Agent({
-    headersTimeout: 900_000, // 15 minutes for headers (head-of-line protection)
+    headersTimeout: 1500_000, // 15 minutes for headers (head-of-line protection)
     bodyTimeout: 0, // do not time out while receiving body
   })
 );
