@@ -57,10 +57,7 @@ export default function RootLayout({
               </div>
             </div>
           </header>
-          <SignedIn>
-            <UserStateProvider>{children}</UserStateProvider>
-          </SignedIn>
-          <SignedOut>{children}</SignedOut>
+          <UserStateProvider>{children}</UserStateProvider>
         </body>
       </html>
     </ClerkProvider>

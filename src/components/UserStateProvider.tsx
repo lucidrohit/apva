@@ -154,19 +154,32 @@ export function UserStateProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    // Skip auth/API routes and onboarding page during initial load
+    // Skip auth/API routes during initial load
     const shouldSkip =
       !isLoaded ||
-      !isSignedIn ||
       pathname.startsWith("/api") ||
       pathname === "/sign-in" ||
       pathname === "/sign-up";
 
     if (shouldSkip) {
-      setState((prev) => ({ 
-        ...prev, 
-        isLoading: minLoadingTime, 
-        isInitialized: !minLoadingTime 
+      setState((prev) => ({
+        ...prev,
+        isLoading: minLoadingTime,
+        isInitialized: !minLoadingTime,
+      }));
+      return;
+    }
+
+    // If not signed in, set initial state and mark as initialized
+    if (isLoaded && !isSignedIn) {
+      setState((prev) => ({
+        ...prev,
+        isLoading: minLoadingTime,
+        hasProfile: false,
+        profile: null,
+        error: null,
+        needsOnboarding: false,
+        isInitialized: !minLoadingTime,
       }));
       return;
     }
