@@ -381,10 +381,13 @@ export default function DashboardPage() {
       if (!pollUrl) {
         throw new Error("No poll URL returned");
       }
-      let attempts = 0;
-      while (attempts < 240) {
+      // Poll indefinitely until we get a response (no timeout)
+      while (true) {
         await new Promise((r) => setTimeout(r, 1000));
-        const pollRes = await fetch(pollUrl, { cache: "no-store" });
+        const joinChar = pollUrl.includes("?") ? "&" : "?";
+        const pollRes = await fetch(`${pollUrl}${joinChar}waitMs=10000`, {
+          cache: "no-store",
+        });
         if (pollRes.status === 200) {
           const data: DomainReport = await pollRes.json();
           setReportsByDomain((prev) => ({ ...prev, [domain]: data }));
@@ -395,10 +398,7 @@ export default function DashboardPage() {
           const text = await pollRes.text();
           throw new Error(text || `Polling failed (${pollRes.status})`);
         }
-        attempts += 1;
-      }
-      if (attempts >= 240) {
-        throw new Error("Timed out waiting for report");
+        // Continue polling indefinitely - no timeout
       }
     } catch (e: any) {
       setReportError(e?.message || "Failed to analyze domain");

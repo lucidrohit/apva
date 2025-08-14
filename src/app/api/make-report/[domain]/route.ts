@@ -5,8 +5,8 @@ import { setGlobalDispatcher, Agent } from "undici";
 
 setGlobalDispatcher(
   new Agent({
-    headersTimeout: 1500_000, // 15 minutes for headers (head-of-line protection)
-    bodyTimeout: 0, // do not time out while receiving body
+    headersTimeout: 0, // no timeout for headers
+    bodyTimeout: 0, // no timeout for body
   })
 );
 
@@ -54,18 +54,9 @@ function extractCleanResponse(upstream: any) {
   }
 }
 
-async function fetchWithTimeout(
-  url: string,
-  init: RequestInit,
-  timeoutMs: number
-) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, { ...init, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
-  }
+async function fetchWithoutTimeout(url: string, init: RequestInit) {
+  // No timeout - keep connection open until response
+  return await fetch(url, init);
 }
 
 export async function POST(request: NextRequest, { params }: RouteParams) {
@@ -104,15 +95,11 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const isAsync = searchParams.get("async") === "1";
 
     if (!isAsync) {
-      const upstreamRes = await fetchWithTimeout(
-        url,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        },
-        900_000
-      );
+      const upstreamRes = await fetchWithoutTimeout(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
 
       if (!upstreamRes.ok) {
         const text = await upstreamRes.text();
@@ -155,15 +142,11 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     // Kick off work (fire-and-forget)
     (async () => {
       try {
-        const upstreamRes = await fetchWithTimeout(
-          url,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
-          },
-          900_000
-        );
+        const upstreamRes = await fetchWithoutTimeout(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
         if (!upstreamRes.ok) {
           const text = await upstreamRes.text();
           reportJobs.set(jobId, {
